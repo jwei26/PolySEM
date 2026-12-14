@@ -21,6 +21,6 @@ if errorlevel 1 (
 pause
 exit /b 0
 :fail
-echo Check Python 3.12 x64, write permission and the complete wheels folder.
+echo Check Python 3.12 or 3.13 x64, write permission and the complete wheels folder.
 pause
 exit /b 1

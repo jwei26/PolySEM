@@ -1,13 +1,13 @@
 from pathlib import Path
-import sys,subprocess,os,shutil,hashlib
+import sys,sysconfig,subprocess,os,shutil,hashlib
 root=Path(__file__).resolve().parent
 os.chdir(root)
 resources=['ui.html','boxes.json','direction.npz','B04.png','both.pt','bothrim.pt','mixed.pt',*[f'trial{v}.pt' for v in (14,15,16,17,19)]]
 def command(args):
  subprocess.run(args,check=True,timeout=1800)
 def build():
- if sys.platform!='win32' or sys.version_info[:2]!=(3,12) or sys.maxsize<=2**32:
-  raise SystemExit('Windows x64 + Python 3.12 required')
+ if sys.platform!='win32' or sys.version_info[:2] not in ((3,12),(3,13)) or sysconfig.get_platform()!='win-amd64' or sysconfig.get_config_var('Py_GIL_DISABLED'):
+  raise SystemExit('Windows x64 + Python 3.12 or 3.13 required')
  for f in resources:
   if not Path(f).is_file():raise FileNotFoundError(f)
  mode=sys.argv[1] if len(sys.argv)>1 else 'onefile'

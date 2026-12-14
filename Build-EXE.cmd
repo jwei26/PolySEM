@@ -19,6 +19,6 @@ echo Build and self-test passed. See dist.
 pause
 exit /b 0
 :fail
-echo Build failed. Do not distribute. Check Python 3.12 x64 and wheels.
+echo Build failed. Do not distribute. Check Python 3.12 or 3.13 x64 and wheels.
 pause
 exit /b 1

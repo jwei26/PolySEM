@@ -10,6 +10,6 @@ echo Wheels ready. Transfer the complete folder including wheels.
 pause
 exit /b 0
 :fail
-echo Preparation failed. Check Python 3.12 x64 and approved package sources.
+echo Preparation failed. Check Python 3.12 or 3.13 x64 and approved package sources.
 pause
 exit /b 1
