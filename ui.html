@@ -1,0 +1,108 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Poly 19 · 球面初标</title>
+<style>body{background:#eef3f5;color:#143249;font:16px system-ui;margin:22px auto;padding:0 14px;max-width:1050px}main{background:white;border-radius:12px;padding:15px}canvas{display:block;max-height:65vh;max-width:100%;margin:auto;cursor:crosshair}section{max-height:65vh;overflow:auto}canvas{touch-action:none}section{background:#122431;margin:10px 0}button,select,a{display:inline-block;padding:9px 13px;border-radius:7px;color:#155565;background:#edf6f5;border:0;margin:4px;cursor:pointer;font:inherit}#go{background:#007968;color:white}small{color:#466472}#status{color:#007968}h2{font-size:22px}</style>
+<h2>球面一次颗粒　/　V19 本地试标</h2><main>
+<input id=file type=file accept="image/png,image/jpeg,image/webp,image/bmp"><p>沿目标球外缘依次点选，黄线会自动连接首尾。请避开文字和标尺。</p>
+<label><input type=checkbox id=adjust checked>沿球缘自动微调（邻球紧贴时可关闭）</label><label><input type=checkbox id=tight checked>V16 贴边</label><br><select id=branch><option value=base>基础模型</option><option value=trial>V14 A · 球缘试训</option><option value=v19>V19 · 多图源试训</option><option value=v17>V17 · 跨材料试训</option><option value=v16 selected>V16 · 推荐</option><option value=v15>V15 · 扩充试训</option><option value=blend>V14 B · 球缘及内部试训</option><option value=mixed>V12 混合试训</option></select><br><button id=undo>退一点</button><button id=reset>重画</button><select id=scale><option value="1">标准尺度</option><option value="1.32">颗粒细小</option><option value=".74">颗粒粗大</option><option value=".5">粗晶局部 · 0.50×</option></select><button id=go>开始分割</button>
+<section><canvas width=720 height=350></canvas></section>
+<div id=status>请选择 PNG、JPEG、BMP 或 WebP 电镜图。</div>
+<div id=tools hidden><button id=raw>原图</button><button id=lines>分界</button><button id=color>分色</button><div style="font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0"><span>填色 <input style="width:90px;vertical-align:middle" id=opacity13 type=range value=34 min=0 max=85> <b id=opacity13n>34%</b></span><span>细边 <input style="width:90px;vertical-align:middle" id=border13 type=range value=18 min=0 max=75> <b id=border13n>18%</b></span><button id=peek13 style="touch-action:none;user-select:none;-webkit-touch-callout:none">按住看原图</button></div><div><label><input id=risk type=checkbox>暗区提示</label><select id=enlarge><option value=1>适应画面</option><option value=2>2×</option><option value=3>3×</option></select><select id=act><option value=pick>点选</option><option value=merge>合并相邻两颗</option><option value=cut>划线拆分</option></select><button id=remove>排除选中</button><button id=back>撤销修订</button><button id=corrected>保存修订编号图</button></div><small>分色图中点选。合并时依次点两块。拆分时先点选，再从边界外划到另一侧。橙红仅提示暗区，金色表示选中。重新分割前请保存。</small><br><span id=saves></span></div>
+<p><small>仅作可见颗粒初标。淡边只表示候选区分隔，分区会闭合，弱边界可能被略去。编号图为 16 位 PNG，0 表示未分配，普通看图软件显示近黑属正常。刷新后内容清空。</small></p></main>
+<script>const get13=id=>document.getElementById(id)
+function overlay13(raw,bytes,w,h){
+ const layer=document.createElement('canvas');layer.width=w;layer.height=h
+ const g=layer.getContext('2d');g.drawImage(raw,0,0,w,h)
+ const img=g.getImageData(0,0,w,h),p=img.data,alpha=get13('opacity13').value/100,edge=get13('border13').value/100,colors=[]
+ const id=j=>bytes[j]+256*bytes[j+1]
+ for(let j=0;j<p.length;j+=4){
+ let n=id(j);if(!n)continue
+ let col=colors[n]??= [5,3,1].map(x=>{let k=(6*(n*.618034%1)+x)%6;return 255*(1-.84*Math.max(0,Math.min(k,4-k,1)))})
+ let line=((j%(4*w)&&id(j-4)!=n)||(j>=4*w&&id(j-4*w)!=n))?edge:0
+ for(let k=0;k<3;k++)p[j+k]=(p[j+k]*(1-alpha)+col[k]*alpha)*(1-line)+248*line
+ }
+ g.putImageData(img,0,0);return layer
+}
+function bind13(redraw,peek,release){
+ for(let k of ['opacity13','border13'])get13(k).oninput=()=>{get13(k+'n').textContent=get13(k).value+'%';redraw()}
+ const btn=get13('peek13');btn.oncontextmenu=e=>e.preventDefault();btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);peek()};btn.onlostpointercapture=release
+}
+
+const $=id=>document.getElementById(id),c=document.querySelector('canvas'),ctx=c.getContext('2d');let poly=[],im=null,result={},busy=false,mode='draw'
+function render(m='draw'){mode=m;if(!im)return;ctx.drawImage(m=='draw'||m=='raw'?im:result[m],0,0);if(m!='draw')return
+$('tools').hidden=true;c.style.width='';c.style.maxWidth='100%';c.style.maxHeight='65vh';$('enlarge').value='1';let s=c.width/c.clientWidth;ctx.fillStyle=ctx.strokeStyle='#ffd341';ctx.lineWidth=1.5*s;ctx.beginPath();poly.forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.stroke();for(let p of poly){ctx.beginPath();ctx.arc(...p,3*s,0,Math.PI*2);ctx.fill()}$('status').textContent='已选 '+poly.length+' 个点'}
+async function image(src){let i=new Image();i.src=src;await i.decode();return i}
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{im=await image(URL.createObjectURL(f));c.width=im.width;c.height=im.height;poly=[];render()}catch{$('status').textContent='图片打不开，请转换为 PNG 后重试。'}}
+c.onclick=e=>{if(!im||busy||mode!='draw')return;let r=c.getBoundingClientRect();poly.push([Math.round((e.clientX-r.left)*c.width/r.width),Math.round((e.clientY-r.top)*c.height/r.height)]);render()}
+$('undo').onclick=()=>{if(!busy){poly.pop();render()}};$('reset').onclick=()=>{if(!busy){poly=[];render()}}
+for(let k of ['raw','lines','color'])$(k).onclick=()=>render(k)
+$('go').onclick=async()=>{if(busy||!im||poly.length<3){$('status').textContent='请先沿球边至少点三处';return}
+busy=true;$('file').disabled=$('go').disabled=true;render('raw');$('tools').hidden=true;$('status').textContent='正在本机计算…'
+try{let res=await (await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({poly,mixed:$('branch').value==='mixed',trial:['trial','blend'].includes($('branch').value),v15:$('branch').value==='v15',tight:$('tight').checked,v19:$('branch').value==='v19',v17:$('branch').value==='v17',v16:$('branch').value==='v16',blend:['v19','v17','v15','blend','v16'].includes($('branch').value),adjust:$('adjust').checked,im:c.toDataURL(),scale:+$('scale').value})})).json()
+if(res.error)throw Error(res.error)
+$('saves').replaceChildren()
+for(let k of ['lines','color','labels','mask']){if(k!='labels')result[k]=await image(res[k]);let a=document.createElement('a');a.textContent='保存'+({lines:'初始分界图',color:'当前分色图',mask:'选球图',labels:'初始编号图'})[k];a.href=res[k];a.download='NCM-'+k+'.png';$('saves').append(a)}
+let pick=await image(res.pick);let t=document.createElement('canvas');t.width=c.width;t.height=c.height;let g=t.getContext('2d');g.drawImage(pick,0,0);let bytes=g.getImageData(0,0,c.width,c.height).data
+const pixels=c.width*c.height,base=new Uint16Array(pixels),bytes2=new Uint8ClampedArray(bytes.length),risk=new Set(res.dark)
+for(let j=0;j<pixels;j++)base[j]=bytes[4*j]+256*bytes[4*j+1]
+let L=base.slice(),selected=0,hist=[],max=res.n,segment=null
+function pixel(e){let r=c.getBoundingClientRect();return [Math.min(c.width-1,Math.max(0,Math.floor((e.clientX-r.left)*c.width/r.width))),Math.min(c.height-1,Math.max(0,Math.floor((e.clientY-r.top)*c.height/r.height)))]}
+function update(){
+ let active=new Set(),area=0
+ for(let i=0;i<pixels;i++){let n=L[i];bytes2[4*i]=n&255;bytes2[4*i+1]=n>>8;if(n)active.add(n);if(n===selected)area++}
+ result.color=overlay13(im,bytes2,c.width,c.height);render('color')
+ if(selected||$('risk').checked){
+ let a=ctx.getImageData(0,0,c.width,c.height),p=a.data
+ for(let i=0;i<pixels;i++){
+ let n=L[i];if(!n)continue
+ if(selected&&n===selected||!selected&&risk.has(n)){p[4*i]=.51*p[4*i]+123;p[4*i+1]=.51*p[4*i+1]+(selected?111:25);p[4*i+2]=.51*p[4*i+2]+34}
+ }ctx.putImageData(a,0,0)}
+ $('status').textContent=active.size+' 个当前候选　·　'+[...active].filter(i=>risk.has(i)).length+' 个暗区提示'+(selected?'　·　选中 #'+selected+'（'+area+' px）':'')
+ $('back').disabled=!hist.length
+}
+function change(indices,next){if(!indices.length)return;hist.push([Uint32Array.from(indices),L[indices[0]],max,new Set(risk)]);if(hist.length>40)hist.shift();for(let i of indices)L[i]=next;max=Math.max(max,next)}
+function areaOf(n){let a=[];if(n)for(let j=0;j<pixels;j++)if(L[j]===n)a.push(j);return a}
+$('remove').onclick=()=>{if(!selected)return;change(areaOf(selected),0);selected=0;update()}
+$('back').onclick=()=>{let h=hist.pop();if(h){for(let i of h[0])L[i]=h[1];max=h[2];risk.clear();for(let n of h[3])risk.add(n)}selected=0;update()}
+$('risk').checked=false;$('risk').onchange=()=>{selected=0;update()}
+$('act').value='pick';$('act').onchange=()=>{selected=0;update()}
+$('enlarge').onchange=()=>{let z=+$('enlarge').value;c.style.width=z===1?'':'calc('+z*100+'%)';c.style.maxWidth=z===1?'100%':'none';c.style.maxHeight=z===1?'65vh':'none'}
+c.onpointerdown=e=>{
+ if(mode!=='color'||busy)return
+ let [x,y]=pixel(e),n=L[y*c.width+x]
+ if($('act').value==='cut'){if(!selected&&n){selected=n;update()}if(!selected)return;segment=[[x,y]];c.setPointerCapture(e.pointerId);return}
+ if($('act').value==='merge'&&selected&&n&&n!==selected){
+  let a=areaOf(n)
+  if(!a.some(i=>L[i-c.width]===selected||L[i+c.width]===selected||i%c.width&&L[i-1]===selected||i%c.width!==c.width-1&&L[i+1]===selected)){$('status').textContent='请点选与当前颗粒共边的区域';return}
+  change(a,selected);risk.delete(selected);selected=0
+ }else selected=selected===n?0:n
+ update()
+}
+c.onpointermove=e=>{if(!segment||mode!=='color')return;let xy=pixel(e);ctx.beginPath();ctx.moveTo(...segment.at(-1));ctx.lineTo(...xy);ctx.strokeStyle='#ff7649';ctx.lineWidth=Math.max(1,c.width/c.clientWidth*2);ctx.stroke();segment.push(xy)}
+c.onpointercancel=()=>{segment=null;if(mode==='color')update()}
+c.onpointerup=e=>{
+ if(!segment||mode!=='color')return
+ let trace=segment;segment=null
+ if(trace.length<3){update();return}
+ let a=areaOf(selected),v=new Uint8Array(pixels)
+ for(let i of a)v[i]=1
+ for(let t=1;t<trace.length;t++){
+ let [x,y]=trace[t-1],[u,w]=trace[t],d=Math.max(Math.abs(x-u),Math.abs(y-w),1)
+ for(let s=0;s<=d;s++){let j=Math.round(y+(w-y)*s/d)*c.width+Math.round(x+(u-x)*s/d);if(v[j])v[j]=2}
+ }
+ let parts=[]
+ function adj(i){let j=[i-c.width,i+c.width];if(i%c.width)j.push(i-1);if(i%c.width<c.width-1)j.push(i+1);return j}
+ for(let i of a)if(v[i]===1){let q=[i];v[i]=3;for(let j of q)for(let k of adj(j))if(v[k]===1){v[k]=3;q.push(k)}parts.push(q)}
+ parts.sort((a,b)=>b.length-a.length)
+ if(parts.length!==2||parts[1].length<8||max>=65535){update();$('status').textContent='请从轮廓外划到另一侧轮廓外，分成两块各至少 8 像素';return}
+ change(parts[1],max+1);selected=0;update()
+}
+$('corrected').onclick=async()=>{
+ let h=document.createElement('canvas');h.width=c.width;h.height=c.height;let q=h.getContext('2d'),a=q.createImageData(c.width,c.height)
+ for(let i=0;i<pixels;i++){a.data[i*4]=L[i]&255;a.data[i*4+1]=L[i]>>8;a.data[i*4+3]=255}
+ q.putImageData(a,0,0)
+ try{let rep=await (await fetch('/labels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({packed:h.toDataURL()})})).json()
+ if(rep.error)throw Error(rep.error);let dl=document.createElement('a');dl.href=rep.png;dl.download='Poly19-edited-IDs.png';dl.click()}catch(e){$('status').textContent='保存失败 '+e.message}
+}
+$('saves').children[1].onclick=function(){this.href=result.color.toDataURL()}
+bind13(update,()=>ctx.drawImage(im,0,0),()=>mode==='color'?update():render(mode));$('color').onclick=update;update();$('tools').hidden=false
+}catch(e){render();$('status').textContent='未完成　'+e.message}finally{busy=false;$('go').disabled=$('file').disabled=false}}
+</script></html>

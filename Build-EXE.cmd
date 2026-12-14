@@ -1,0 +1,22 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set PIP_NO_INDEX=1
+set PIP_DISABLE_PIP_VERSION_CHECK=1
+set "P=.buildenv\Scripts\python.exe"
+py -3.12 verify_files.py || goto fail
+if not exist wheels\*.whl goto fail
+if not exist "%P%" (
+ py -3.12 -m venv .buildenv
+ if errorlevel 1 goto fail
+)
+"%P%" -m pip --isolated install --no-index --only-binary=:all: --find-links=wheels -r build-requirements.txt || goto fail
+"%P%" -m pip check || goto fail
+"%P%" build.py %1 || goto fail
+echo Build and self-test passed. See dist.
+pause
+exit /b 0
+:fail
+echo Build failed. Do not distribute. Check Python 3.12 x64 and wheels.
+pause
+exit /b 1
