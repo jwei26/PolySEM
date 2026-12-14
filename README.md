@@ -10,3 +10,5 @@
 原包 PolySEM-Win64-Py313.zip 共 196623182 字节。SHA-256 为 f6c28862cb096deeca437bae013b18073b05b25660316332d4b7162c707d78a3。
 
 包含模型、样图和 27 个依赖包。PyTorch CPU wheel 移除了部分大型开发链接库，详见包内 README.md。仅适合应用推理及打包。
+
+如只需还原 ZIP，可在此目录打开 CMD 运行 `python Extract.py --zip-only`。还原不需要联网、Git 或第三方 Python 包。不要将内部样品、分析结果或任何账号信息提交到此公共仓库。
