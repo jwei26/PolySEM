@@ -1,3 +1,0 @@
-PolySEM V20 | Windows 本地试用
-B04.png 为 Ga-hee Kang et al. Fig. 1i，10.3390/met7100395，灰度裁剪，CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-仅供初标和复核。关闭命令行窗口退出。请按公司流程审核软件、模型及依赖许可后分发。

@@ -1,0 +1,20 @@
+name: Publish verified PolySEM offline archive
+on:
+  push:
+    branches: [offline-win313]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 Extract.py --zip-only
+      - name: Publish offline ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v20-win313 PolySEM-Win64-Py313.zip --target "$GITHUB_SHA" --title 'PolySEM V20 Windows x64 · Python 3.13' --notes 'Download PolySEM-Win64-Py313.zip. Extract and run Start-Offline.cmd. Includes a repacked CPU torch wheel without large development link libraries. Windows testing pending. SHA256 f6c28862cb096deeca437bae013b18073b05b25660316332d4b7162c707d78a3'

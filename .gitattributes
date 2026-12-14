@@ -1,4 +1,2 @@
 * -text
-*.pt binary
-*.npz binary
-*.png binary
+parts/* binary
