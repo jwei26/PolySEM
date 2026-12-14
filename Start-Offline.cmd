@@ -1,11 +1,13 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+call Find-Python.cmd
+if errorlevel 1 goto fail
 set PIP_NO_INDEX=1
 set PIP_DISABLE_PIP_VERSION_CHECK=1
 set "P=.venv\Scripts\python.exe"
 if not exist "%P%" (
- py -3.12 -m venv .venv
+ %POLY_RUN% -m venv .venv
  if errorlevel 1 goto fail
 )
 "%P%" -c "import torch,skimage,sklearn,PIL,numpy,scipy; assert torch.__version__.split('+')[0]=='2.8.0'" 2>nul

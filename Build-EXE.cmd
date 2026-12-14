@@ -1,13 +1,15 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+call Find-Python.cmd
+if errorlevel 1 goto fail
 set PIP_NO_INDEX=1
 set PIP_DISABLE_PIP_VERSION_CHECK=1
 set "P=.buildenv\Scripts\python.exe"
-py -3.12 verify_files.py || goto fail
+%POLY_RUN% verify_files.py || goto fail
 if not exist wheels\*.whl goto fail
 if not exist "%P%" (
- py -3.12 -m venv .buildenv
+ %POLY_RUN% -m venv .buildenv
  if errorlevel 1 goto fail
 )
 "%P%" -m pip --isolated install --no-index --only-binary=:all: --find-links=wheels -r build-requirements.txt || goto fail
